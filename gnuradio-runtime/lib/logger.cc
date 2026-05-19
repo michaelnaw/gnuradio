@@ -22,6 +22,15 @@
 #include <spdlog/sinks/dist_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/spdlog.h>
+#if defined(__ANDROID__)
+// [PHASE3-FDPORT G4] In-APK there is no stderr/stdout and no writable
+// cwd, so the console/file sinks above are /dev/null for the recorder.
+// The 3.8 Bastibl fork carried an #if ANDROID log4cpp->ALOG path;
+// mainline 3.10 is spdlog and has none. Add spdlog's logcat sink as a
+// default+debug backend so GR (incl. the G1 vmcircbuf selection) is
+// visible via `adb logcat -s gnuradio`. Exact analog of UHD P7.
+#include <spdlog/sinks/android_sink.h>
+#endif
 
 #include <memory>
 
@@ -55,6 +64,15 @@ logging::logging()
         auto console_sink = std::make_shared<spdlog::sinks::stdout_color_sink_st>();
         _default_backend->add_sink(console_sink);
     }
+
+#if defined(__ANDROID__)
+    // [PHASE3-FDPORT G4] Always also tee both backends to logcat (tag
+    // "gnuradio"); the host-style sinks above go nowhere inside an APK.
+    auto android_default = std::make_shared<spdlog::sinks::android_sink_mt>("gnuradio");
+    _default_backend->add_sink(android_default);
+    auto android_debug = std::make_shared<spdlog::sinks::android_sink_mt>("gnuradio");
+    _debug_backend->add_sink(android_debug);
+#endif
 }
 
 void logging::set_default_level(log_level level) { _default_backend->set_level(level); }
