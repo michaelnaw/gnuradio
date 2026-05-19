@@ -24,6 +24,11 @@
 #include "vmcircbuf_mmap_shm_open.h"
 #include "vmcircbuf_mmap_tmpfile.h"
 #include "vmcircbuf_sysv_shm.h"
+#if defined(__ANDROID__)
+// [PHASE3-GS G1] Bionic has no SysV shm; ashmem-backed double-mapped
+// circular buffer is the scheduler's host buffer backend on Android.
+#include "vmcircbuf_android_shm.h"
+#endif
 
 gr::thread::mutex s_vm_mutex;
 
@@ -83,6 +88,9 @@ std::vector<vmcircbuf_factory*> vmcircbuf_sysconfig::all_factories()
 {
     std::vector<vmcircbuf_factory*> result;
 
+#if defined(__ANDROID__)
+    result.push_back(gr::vmcircbuf_android_shm_factory::singleton());
+#endif
     result.push_back(gr::vmcircbuf_createfilemapping_factory::singleton());
 #ifdef TRY_SHM_VMCIRCBUF
     result.push_back(gr::vmcircbuf_sysv_shm_factory::singleton());

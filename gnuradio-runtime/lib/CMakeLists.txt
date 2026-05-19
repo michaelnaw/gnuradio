@@ -96,6 +96,12 @@ add_library(
     vmcircbuf_prefs.cc
     vmcircbuf_sysv_shm.cc)
 
+# [PHASE3-GS G1] Android ashmem circular-buffer backend (Bionic, no SysV shm)
+if(ANDROID)
+    target_sources(gnuradio-runtime PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/vmcircbuf_android_shm.cc)
+endif(ANDROID)
+
 # Messages
 target_sources(
     gnuradio-runtime
