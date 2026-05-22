@@ -98,7 +98,12 @@ void thread_bind_to_processor(gr_thread_t thread, const std::vector<int>& mask)
         CPU_SET(entry, &set);
     }
 
+    #ifdef __ANDROID__
+    // Bionic lacks pthread_setaffinity_np; no-op affinity.
+    int ret = 0;
+#else
     int ret = pthread_setaffinity_np(thread, len, &set);
+#endif
     if (ret != 0) {
         auto msg = fmt::format("thread_bind_to_processor failed with error: {}", ret);
         thread_logger().error(msg);
@@ -146,7 +151,12 @@ void thread_unbind(gr_thread_t thread)
         CPU_SET(n, &set);
     }
 
+    #ifdef __ANDROID__
+    // Bionic lacks pthread_setaffinity_np; no-op affinity.
+    int ret = 0;
+#else
     int ret = pthread_setaffinity_np(thread, len, &set);
+#endif
     if (ret != 0) {
         auto msg =
             fmt::format("{}: pthread_setaffinity_np failed with error {}", __func__, ret);
